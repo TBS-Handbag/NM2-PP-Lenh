@@ -49,7 +49,7 @@ export function MachineTile({ m, compact }: { m: Machine; compact?: boolean }) {
             <div className={cn('flex flex-col px-3 pb-2 min-h-0', compact ? 'gap-2 pt-2' : 'gap-4 pt-4')}>
                 {m.current ? (
                     <p className="flex items-baseline gap-2 min-w-0 font-extrabold text-white text-2xl">
-                        {m.current.code} :
+                        <span className="whitespace-nowrap shrink-0">{m.current.code} :</span>
                         <span className="font-semibold tabular-nums text-white truncate">{timeRange(m.current)}</span>
                     </p>
                 ) : (

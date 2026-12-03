@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { LuLoaderCircle } from 'react-icons/lu';
 import { AreaPanel } from './components/area-panel';
+import { BullmerStats } from './components/bullmer-stats';
 import { MachineTile } from './components/machine-tile';
 import { TvClock } from './components/tv-clock';
-import { CUT_GROUPS, type Machine, getMachines, machinesByArea, stat } from './data';
-import { cn } from './utils';
+import { type Bullmer, CUT_GROUPS, type Machine, getBullmer, getMachines, machinesByArea, stat } from './data';
 
 const REFRESH_MS = 120_000;
 const RETRY_MS = 10_000;
@@ -12,6 +12,7 @@ const RETRY_MS = 10_000;
 export function App() {
     const [machines, setMachines] = useState<Machine[] | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [bullmer, setBullmer] = useState<Bullmer[] | null>(null);
 
     useEffect(() => {
         let alive = true;
@@ -23,6 +24,10 @@ export function App() {
             if (inflight) return;
             inflight = true;
             clearTimeout(retry);
+            // số Bullmer đi riêng: lỗi thì giữ số cũ, không làm sập bảng
+            getBullmer()
+                .then((b) => alive && setBullmer(b))
+                .catch(() => {});
             getMachines()
                 .then((m) => {
                     if (!alive) return;
@@ -65,13 +70,15 @@ export function App() {
                 )}
             </main>
         );
-    return <TvBoard machines={machines} error={error} />;
+    return <TvBoard machines={machines} bullmer={bullmer} error={error} />;
 }
 
-function TvBoard({ machines, error }: { machines: Machine[]; error: string | null }) {
+function TvBoard({ machines, bullmer, error }: { machines: Machine[]; bullmer: Bullmer[] | null; error: string | null }) {
     const total = stat(machines);
     const cut = machinesByArea(machines, 'cut');
     const press = machinesByArea(machines, 'press');
+    // mọi nhóm cắt dùng chung số cột = nhóm đông máy nhất, để card các nhóm rộng bằng nhau
+    const cutCols = Math.max(1, ...CUT_GROUPS.map((g) => cut.filter((m) => m.group === g).length));
     // shortcut: 12 máy đầu (4×3) + khung 6 máy cuối (4×2) theo mock 18 máy, thêm máy thì đổi số hàng/cột
     const [pressMain, pressZone] = [press.slice(0, 12), press.slice(12)];
 
@@ -95,22 +102,22 @@ function TvBoard({ machines, error }: { machines: Machine[]; error: string | nul
                 </div>
             </header>
 
-            {/* bảng chặt thủy lực nhiều cột hơn lưới ô cắt nên chia 2:3 */}
-            <div className="flex-1 gap-4 grid grid-cols-5 min-h-0">
-                <AreaPanel area="cut" list={cut} className="col-span-2">
-                    {/* shortcut: lưới cố định 2 nhóm × 2 cột theo mock data, đổi sang tính động khi số máy thay đổi */}
+            {/* 3:4 theo số cột (3 cắt, 4 chặt) để card 2 panel rộng xấp xỉ nhau */}
+            <div className="flex-1 gap-4 grid grid-cols-7 min-h-0">
+                <AreaPanel area="cut" list={cut} className="col-span-3">
+                    {/* mỗi nhóm 1 hàng, card cao theo nội dung */}
                     <div className="flex flex-col flex-1 gap-3 min-h-0">
                         {CUT_GROUPS.map((g) => {
                             const list = cut.filter((m) => m.group === g);
-                            // chia chiều cao theo số hàng để ô các nhóm cao bằng nhau (lệch chút do tiêu đề nhóm)
-                            // shortcut: chỉ xử lý 1–2 hàng, nhóm nào > 4 máy thì thêm nấc
-                            const grow = list.length > 2 ? 'flex-[2_1_0]' : 'flex-[1_1_0]';
                             return (
-                                <div key={g} className={cn('flex flex-col gap-1.5 min-h-0', grow)}>
+                                <div key={g} className="flex flex-col gap-1.5 min-h-0">
                                     <h3 className="bg-white/10 pl-2 rounded-md font-bold text-lg uppercase tracking-widest shrink-0">
                                         {g}
                                     </h3>
-                                    <div className="flex-1 gap-3 grid grid-cols-2 auto-rows-fr min-h-0">
+                                    <div
+                                        className="gap-3 grid min-h-0"
+                                        style={{ gridTemplateColumns: `repeat(${cutCols}, minmax(0, 1fr))` }}
+                                    >
                                         {list.map((m) => (
                                             <MachineTile key={m.id} m={m} />
                                         ))}
@@ -118,10 +125,11 @@ function TvBoard({ machines, error }: { machines: Machine[]; error: string | nul
                                 </div>
                             );
                         })}
+                        <BullmerStats data={bullmer} machines={cut} />
                     </div>
                 </AreaPanel>
 
-                <AreaPanel area="press" list={press} className="col-span-3">
+                <AreaPanel area="press" list={press} className="col-span-4">
                     {/* 3:2 theo số hàng để ô 2 khung cao bằng nhau; padding/viền khung tăng cường được cộng ngoài phần chia */}
                     <div className="flex-[3_1_0] gap-2.5 grid grid-cols-4 grid-rows-3 min-h-0">
                         {pressMain.map((m) => (

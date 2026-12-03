@@ -121,3 +121,68 @@ export async function getMachines(): Promise<Machine[]> {
             };
         });
 }
+
+// ---- Bullmer: file xuất từ máy dán nguyên vào tab trùng id máy (bullmer-1, bullmer-2), ô A1 ----
+export const BULLMER_IDS = ['bullmer-1', 'bullmer-2'];
+// cột file máy: G Thời gian tải, I Thời gian làm việc, J Thời gian cắt (phút)
+const [LOAD, WORK, CUT] = [6, 8, 9];
+
+export type BullmerDay = { eff: number | null; files: number; orders: number };
+/** days: ngày "2026-11-30" -> số trong ngày, tăng dần; total: cả khoảng ngày có trong file */
+export type Bullmer = { id: string; total: BullmerDay; days: Map<string, BullmerDay> };
+
+/** "1,234.5" | "53,2" | "53.2" -> số */
+const num = (s = '') => Number(s.includes('.') ? s.replace(/,/g, '') : s.replace(',', '.'));
+
+/** dòng file máy -> { day, work, cut }; dòng tiêu đề/Tổng/rác trả null */
+export function parseMachineRow(r: string[]) {
+    const day = /^(\d{4}-\d{2}-\d{2})/.exec(r[LOAD]?.trim() ?? '')?.[1];
+    const [work, cut] = [num(r[WORK]), num(r[CUT])];
+    return day && r[WORK] && r[CUT] && Number.isFinite(work) && Number.isFinite(cut) ? { day, work, cut } : null;
+}
+
+/** tab theo tên qua gviz (khỏi cần gid). Tab chưa tạo thì gviz trả tab đầu -> không dòng nào hợp lệ -> rỗng */
+async function readNamedTab(name: string) {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(name)}`;
+    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30_000) });
+    if (!res.ok) throw new Error(`Không đọc được tab "${name}" (${res.status})`);
+    return parseCsv(await res.text());
+}
+
+export function bullmerStat(id: string, rows: string[][], orderDays: string[]): Bullmer | null {
+    const files = rows.map(parseMachineRow).filter((r) => r !== null);
+    if (!files.length) return null;
+    const days = new Map<string, { work: number; cut: number; files: number }>();
+    for (const f of files) {
+        const d = days.get(f.day) ?? { work: 0, cut: 0, files: 0 };
+        days.set(f.day, { work: d.work + f.work, cut: d.cut + f.cut, files: d.files + 1 });
+    }
+    const keys = [...days.keys()].sort();
+    const [first, last] = [keys[0], keys[keys.length - 1]];
+    const eff = (cut: number, work: number) => (work > 0 ? cut / work : null);
+    const work = files.reduce((n, f) => n + f.work, 0);
+    const cut = files.reduce((n, f) => n + f.cut, 0);
+    return {
+        id,
+        // chỉ đếm lệnh sổ trong cùng khoảng ngày của file máy để so cho công bằng
+        total: { eff: eff(cut, work), files: files.length, orders: orderDays.filter((d) => d >= first && d <= last).length },
+        days: new Map(
+            keys.map((k) => {
+                const d = days.get(k)!;
+                return [k, { eff: eff(d.cut, d.work), files: d.files, orders: orderDays.filter((o) => o === k).length }];
+            }),
+        ),
+    };
+}
+
+/** Lỗi đọc tab Bullmer không được làm sập bảng TV: App bắt lỗi và để null */
+export async function getBullmer(): Promise<Bullmer[]> {
+    const [oRows, ...tabs] = await Promise.all([readTab('orders'), ...BULLMER_IDS.map(readNamedTab)]);
+    return BULLMER_IDS.map((id, i) =>
+        bullmerStat(
+            id,
+            tabs[i],
+            oRows.filter((r) => r[1] === id).map((r) => r[2]),
+        ),
+    ).filter((b) => b !== null);
+}
