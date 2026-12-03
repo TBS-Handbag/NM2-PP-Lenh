@@ -5,27 +5,11 @@ import { cn } from '../utils';
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
 /** "2026-11-30" -> "30/11" */
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-// thang màu theo quy ước xưởng, so trên số % đã làm tròn để màu khớp số hiển thị
-const tone = (v: number | null) => {
-    if (v === null) return null;
-    const p = Math.round(v * 100);
-    return p < 85 ? 1 : p < 90 ? 2 : p < 95 ? 3 : p <= 100 ? 4 : 5;
-};
+// quy ước xưởng: dưới 85% đỏ, từ 85% vàng; so trên số % đã làm tròn để màu khớp số hiển thị
+const tone = (v: number | null) => (v === null ? null : Math.round(v * 100) < 85 ? 'low' : 'ok');
 // class viết đủ chữ để Tailwind quét được; màu gốc ở --eff-* trong index.css
-const TEXT = {
-    1: 'text-[var(--eff-1)]',
-    2: 'text-[var(--eff-2)]',
-    3: 'text-[var(--eff-3)]',
-    4: 'text-[var(--eff-4)]',
-    5: 'text-[var(--eff-5)]',
-};
-const FILL = {
-    1: 'bg-[var(--eff-1)]',
-    2: 'bg-[var(--eff-2)]',
-    3: 'bg-[var(--eff-3)]',
-    4: 'bg-[var(--eff-4)]',
-    5: 'bg-[var(--eff-5)]',
-};
+const TEXT = { low: 'text-[var(--eff-low)]', ok: 'text-[var(--eff-ok)]' };
+const FILL = { low: 'bg-[var(--eff-low)]', ok: 'bg-[var(--eff-ok)]' };
 
 /** file máy − dòng sổ: khớp thì dấu tích mờ, lệch thì chip đỏ */
 function Diff({ d, className }: { d: BullmerDay; className?: string }) {

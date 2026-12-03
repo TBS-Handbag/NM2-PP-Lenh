@@ -52,12 +52,9 @@
         --dash-4: #818cf8; /* nhóm dự phòng */
         --dash-total: #fbbf24; /* số liệu tổng: hổ phách ấm, tương phản với các nhóm xanh */
         --dash-accent: #9333ea; /* chip khoảng ngày: tím, đủ tương phản với chữ trắng */
-        /* thang màu hiệu quả máy theo bảng quy ước của xưởng */
-        --eff-1: #ff0000; /* < 85% */
-        --eff-2: #ffa500; /* 85 – 90% */
-        --eff-3: #ffff00; /* 90 – 95% */
-        --eff-4: #00ff00; /* 95 – 100% */
-        --eff-5: #ff00ff; /* > 100% */
+        /* màu hiệu quả máy theo quy ước xưởng */
+        --eff-low: #ff0000; /* < 85% */
+        --eff-ok: #f2c200; /* >= 85% */
 
         /* shadcn tokens map về brand */
         --background: #ffffff;
