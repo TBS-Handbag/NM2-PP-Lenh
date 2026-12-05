@@ -149,6 +149,26 @@ html:has(.tv-screen) {
     scrollbar-gutter: auto;
 }
 
+/* Màn dọc (điện thoại trong trình duyệt; app đã cài thì manifest khóa ngang): xoay bảng 90° cho lấp đầy màn, đổi vw/vh cho font */
+@media (orientation: portrait) {
+    html:has(.tv-screen) {
+        font-size: min(0.8333vh, 1.4815vw);
+        /* dvh = phần nhìn thấy thật, trừ thanh địa chỉ trình duyệt di động */
+        font-size: min(0.8333dvh, 1.4815vw);
+    }
+    .tv-screen {
+        top: 0;
+        left: 100vw;
+        right: auto;
+        bottom: auto;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        transform-origin: top left;
+        transform: rotate(90deg);
+    }
+}
+
 /* TV: nền than trung tính để màu trạng thái nổi lên; thân ô sáng hơn panel, chữ sáng cho nhìn xa. Chỉ đổi token trong .tv-screen, mobile giữ nguyên */
 .tv-screen {
     --surface: #0b111e;

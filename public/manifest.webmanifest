@@ -1,0 +1,11 @@
+{
+  "name": "NM2 - PP Lệnh",
+  "short_name": "PP Lệnh",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b111e",
+  "theme_color": "#0b111e",
+  "icons": [{ "src": "icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }]
+}
