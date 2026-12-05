@@ -9,6 +9,20 @@ import { type Bullmer, CUT_GROUPS, type Machine, getBullmer, getMachines, machin
 const REFRESH_MS = 120_000;
 const RETRY_MS = 10_000;
 
+// TV mở tab nhiều ngày chỉ fetch data, không tải lại JS: thấy index.html trỏ bundle khác thì reload
+const BUNDLE = document.querySelector('script[type="module"][src]')?.getAttribute('src');
+async function reloadIfNewBuild() {
+    const res = await fetch('./', { cache: 'no-store' });
+    if (!res.ok || !BUNDLE) return;
+    const src = (await res.text()).match(/<script[^>]+type="module"[^>]+src="([^"]+)"/)?.[1];
+    // nhớ src đã reload tới: cache trả index cũ sau reload thì không reload lặp
+    if (!src || src === BUNDLE || sessionStorage.getItem('reloadedTo') === src) return;
+    // chỉ reload khi bundle mới tải được, tránh reload ra trang trắng lúc Pages đang deploy dở
+    if (!(await fetch(src, { method: 'HEAD', cache: 'no-store' })).ok) return;
+    sessionStorage.setItem('reloadedTo', src);
+    location.reload();
+}
+
 export function App() {
     const [machines, setMachines] = useState<Machine[] | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -24,6 +38,8 @@ export function App() {
             if (inflight) return;
             inflight = true;
             clearTimeout(retry);
+            // chỉ dò build mới khi đã có dữ liệu, khỏi tốn request ở vòng retry 10s
+            if (loaded) reloadIfNewBuild().catch(() => {});
             // số Bullmer đi riêng: lỗi thì giữ số cũ, không làm sập bảng
             getBullmer()
                 .then((b) => alive && setBullmer(b))
