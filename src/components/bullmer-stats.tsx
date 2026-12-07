@@ -5,6 +5,11 @@ import { cn } from '../utils';
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
 /** "2026-11-30" -> "30/11" */
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+/** khoảng ngày của số tổng: keys của days đã sort tăng dần */
+const range = (b: Bullmer) => {
+    const k = [...b.days.keys()];
+    return k.length > 1 ? `${dm(k[0])} – ${dm(k[k.length - 1])}` : dm(k[0]);
+};
 // quy ước xưởng: dưới 85% đỏ, từ 85% vàng; so trên số % đã làm tròn để màu khớp số hiển thị
 const tone = (v: number | null) => (v === null ? null : Math.round(v * 100) < 85 ? 'low' : 'ok');
 // class viết đủ chữ để Tailwind quét được; màu gốc ở --eff-* trong index.css
@@ -59,6 +64,11 @@ export function BullmerStats({ data, machines }: { data: Bullmer[] | null; machi
     // 5 ngày gần nhất chung cho 2 máy, mới nhất đứng sát cột Tổng
     const days = [...new Set(data.flatMap((b) => [...b.days.keys()]))].sort().slice(-5).reverse();
     const name = (id: string) => machines.find((m) => m.id === id)?.name ?? id;
+    // 2 máy cùng khoảng thì ghi 1 lần, khác thì ghi theo từng máy
+    const ranges =
+        new Set(data.map(range)).size === 1
+            ? range(data[0])
+            : data.map((b) => `${name(b.id)}: ${range(b)}`).join(' · ');
     return (
         // nền xanh cyan (màu Bullmer của dashboard) + viền để tách khỏi phần lệnh chạy, vì đây là số thống kê
         <section
@@ -67,9 +77,11 @@ export function BullmerStats({ data, machines }: { data: Bullmer[] | null; machi
         >
             <h3
                 id="tv-bullmer-stats"
-                className="bg-dash-3/20 pl-2 rounded-md font-bold text-lg uppercase tracking-widest shrink-0"
+                className="flex items-baseline gap-3 bg-dash-3/20 pl-2 rounded-md font-bold text-lg shrink-0"
             >
-                Hiệu quả Bullmer
+                <span className="uppercase tracking-widest">Hiệu quả Bullmer</span>
+                {/* số tổng tính cả khoảng ngày trong file máy, ghi rõ để người xem không tưởng là hôm nay */}
+                <span className="font-semibold text-labelText text-base tabular-nums">Tổng {ranges}</span>
             </h3>
             {data.map((b) => {
                 const t = tone(b.total.eff);
