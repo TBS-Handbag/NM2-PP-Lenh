@@ -33,7 +33,7 @@ function Delta({ cur, prev }: { cur: BullmerMonth; prev: BullmerMonth }) {
     );
 }
 
-/** tổng 1 tháng: nhãn "T12" trên số; muted = tháng trước, chỉ để tham chiếu nên xám, không tô màu cảnh báo;
+/** tổng 1 tháng: nhãn "T12" trên số, màu % theo cùng ngưỡng cho cả 2 tháng; muted = tháng trước (canh phải);
  *  until = ngày cuối có data, để quên dán file máy thì người xem thấy số đã cũ */
 function MonthTotal({ m, size, muted, until }: { m: BullmerMonth; size: string; muted?: boolean; until?: string }) {
     const t = tone(m.eff);
@@ -47,7 +47,7 @@ function MonthTotal({ m, size, muted, until }: { m: BullmerMonth; size: string; 
                 className={cn(
                     'font-extrabold tabular-nums leading-none',
                     size,
-                    muted || !t ? 'text-labelText' : TEXT[t],
+                    t ? TEXT[t] : 'text-labelText',
                 )}
             >
                 {pct(m.eff)}
@@ -98,7 +98,7 @@ export function BullmerStats({ data, machines }: { data: Bullmer[] | null; machi
                 id="tv-bullmer-stats"
                 className="bg-dash-3/20 pl-2 rounded-md font-bold text-lg uppercase tracking-widest shrink-0"
             >
-                Hiệu quả Bullmer
+                Hiệu suất hoạt động máy Bullmer
             </h3>
             {data.map((b) => (
                 <div key={b.id} className="flex flex-1 gap-3 bg-white/5 p-2 rounded-xl min-w-0 min-h-0">

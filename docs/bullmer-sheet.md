@@ -32,6 +32,8 @@ Quên bước này thì dán đè xong là mất số tháng cũ, TV hiện "–
 
 ## Tab `bullmer-ca`
 
+A1:B4 là 3 ca (cố định 3 ca, không thêm):
+
 | | A | B |
 |---|---|---|
 | 1 | Bắt đầu | Kết thúc |
@@ -39,40 +41,45 @@ Quên bước này thì dán đè xong là mất số tháng cũ, TV hiện "–
 | 3 | 12:30 | 16:30 |
 | 4 | 17:00 | 21:00 |
 
-Thêm/bớt ca thì thêm/xoá dòng, công thức tự theo.
+D:O là bảng tính từng file máy, mỗi cột 1 bước, bấm ô nào cũng thấy file đó bị trừ bao nhiêu.
+Dòng 1 là tiêu đề gõ tay, dòng 2 là công thức tự tràn xuống:
+
+| Cột | Tiêu đề | Ô dòng 2 |
+|---|---|---|
+| D:H | Máy, Bắt đầu, Kết thúc, Làm việc (máy), Cắt (máy) | gom file 2 máy (công thức dưới) |
+| I | Ngày | `=ARRAYFORMULA(IF(E2:E=""; ""; TEXT(INT(E2:E); "yyyy-mm-dd")))` |
+| J | Phút ca 1 | `=ARRAYFORMULA(IF(E2:E=""; ""; LET(dau; INT(E2:E) + $A$2; cuoi; INT(E2:E) + $B$2; x; (IF(F2:F < cuoi; F2:F; cuoi) - IF(E2:E > dau; E2:E; dau)) * 1440; IF(x > 0; x; 0))))` |
+| K | Phút ca 2 | như J, đổi `$A$2`/`$B$2` thành `$A$3`/`$B$3` |
+| L | Phút ca 3 | như J, đổi thành `$A$4`/`$B$4` |
+| M | Phút ngoài ca | `=ARRAYFORMULA(IF(E2:E=""; ""; (F2:F - E2:E) * 1440 - J2:J - K2:K - L2:L))` |
+| N | Làm việc trong ca | `=ARRAYFORMULA(IF(E2:E=""; ""; IF(G2:G - M2:M > 0; G2:G - M2:M; 0)))` |
+| O | Cắt trong ca | `=ARRAYFORMULA(IF(E2:E=""; ""; IF(H2:H < N2:N; H2:H; N2:N)))` |
+
+Ô **D2** (đổi "1.5" kiểu văn bản thành số ngay ở đây: cột máy dán vào bị Sheets hiểu nhầm thành ngày 1/5,
+chỉ đọc qua `SUBSTITUTE` trên ô gốc mới ra đúng chữ hiển thị):
+
+```
+=ARRAYFORMULA(VSTACK(
+  IFERROR(LET(f; FILTER('bullmer-1'!G2:J; ISNUMBER('bullmer-1'!G2:G); ISNUMBER('bullmer-1'!H2:H));
+    HSTACK(IF(SEQUENCE(ROWS(f)); "bullmer-1"); CHOOSECOLS(f; 1; 2);
+      VALUE(SUBSTITUTE(CHOOSECOLS(f; 3); "."; ",")); VALUE(SUBSTITUTE(CHOOSECOLS(f; 4); "."; ","))));
+    HSTACK("bullmer-1"; ""; ""; ""; ""));
+  IFERROR(LET(f; FILTER('bullmer-2'!G2:J; ISNUMBER('bullmer-2'!G2:G); ISNUMBER('bullmer-2'!H2:H));
+    HSTACK(IF(SEQUENCE(ROWS(f)); "bullmer-2"); CHOOSECOLS(f; 1; 2);
+      VALUE(SUBSTITUTE(CHOOSECOLS(f; 3); "."; ",")); VALUE(SUBSTITUTE(CHOOSECOLS(f; 4); "."; ","))));
+    HSTACK("bullmer-2"; ""; ""; ""; ""))
+))
+```
+
+Thêm máy mới: chép thêm 1 khối `IFERROR(...)` cho tab máy mới vào D2, và thêm id vào `BULLMER_IDS`
+trong `src/data.ts` rồi deploy.
 
 ## Tab `bullmer-tinh`
 
-Ô **A1**. Thêm máy mới: tạo tab trùng id máy, thêm tên tab vào `VSTACK("bullmer-1"; "bullmer-2")` bên dưới,
-và thêm id vào `BULLMER_IDS` trong `src/data.ts` rồi deploy. Máy nào tính lỗi (đổi tên tab, đổi cột) thì
-dòng của máy đó ghi `LỖI` ở cột Ngày và máy đó biến khỏi TV.
+Ô **A1**, cộng bảng trên theo máy + ngày, bỏ file chạy trọn ngoài ca:
 
 ```
-=ARRAYFORMULA(LET(
-  ca; FILTER('bullmer-ca'!A2:B; 'bullmer-ca'!A2:A<>"");
-  tinh; LAMBDA(may; IFERROR(LET(
-    g; INDIRECT("'" & may & "'!G:J");
-    d; FILTER(g; ISNUMBER(CHOOSECOLS(g; 1)); ISNUMBER(CHOOSECOLS(g; 2)));
-    s; CHOOSECOLS(d; 1);
-    ngay; INT(s);
-    sm; (s - ngay) * 1440;
-    em; (CHOOSECOLS(d; 2) - ngay) * 1440;
-    lv; VALUE(SUBSTITUTE(CHOOSECOLS(d; 3); "."; ","));
-    cat; VALUE(SUBSTITUTE(CHOOSECOLS(d; 4); "."; ","));
-    trong; REDUCE(0 * sm; SEQUENCE(ROWS(ca)); LAMBDA(acc; k; LET(
-      a; INDEX(ca; k; 1) * 1440;
-      b; INDEX(ca; k; 2) * 1440;
-      x; IF(em < b; em; b) - IF(sm > a; sm; a);
-      acc + IF(x > 0; x; 0))));
-    lvtru; lv - (em - sm - trong);
-    lvca; IF(lvtru > 0; lvtru; 0);
-    catca; IF(cat < lvca; cat; lvca);
-    QUERY(FILTER(HSTACK(IF(ISNUMBER(s); may); TEXT(ngay; "yyyy-mm-dd"); lvca; catca); trong > 0);
-      "select Col1, Col2, sum(Col3), sum(Col4) group by Col1, Col2 order by Col2 label sum(Col3) '', sum(Col4) ''"; 0)
-  ); HSTACK(may; "LỖI"; ""; "")));
-  REDUCE(HSTACK("Máy"; "Ngày"; "Làm việc (phút)"; "Cắt (phút)"); VSTACK("bullmer-1"; "bullmer-2");
-    LAMBDA(acc; m; VSTACK(acc; tinh(m))))
-))
+=QUERY('bullmer-ca'!D1:O; "select D, I, sum(N), sum(O) where I <> '' and J + K + L > 0 group by D, I order by D, I label sum(N) 'Làm việc (phút)', sum(O) 'Cắt (phút)'"; 1)
 ```
 
 Ô **G1**, bảng tổng tháng để cuối tháng chép sang `bullmer-thang`:
