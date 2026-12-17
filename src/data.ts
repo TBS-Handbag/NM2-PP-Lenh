@@ -122,13 +122,15 @@ export async function getMachines(): Promise<Machine[]> {
         });
 }
 
-// ---- Bullmer: file xuất từ máy dán nguyên vào tab trùng id máy (bullmer-1, bullmer-2), ô A1 ----
+// ---- Bullmer: file máy dán vào tab trùng id máy (bullmer-1, bullmer-2); app không đọc tab đó mà đọc bullmer-tinh ----
 export const BULLMER_IDS = ['bullmer-1', 'bullmer-2'];
-// tab bullmer-thang: tổng các tháng đã qua, mỗi máy mỗi tháng 1 dòng, chép từ dòng "Tổng" của file máy cả tháng
+// tab bullmer-tinh: công thức trên sheet cộng file máy theo ngày, đã lọc theo ca ở tab bullmer-ca
+// (phần file vắt ra ngoài ca bị trừ khỏi thời gian làm việc). App chỉ đọc kết quả:
+// cột: A Máy | B Ngày (2026-12-01, văn bản) | C Thời gian làm việc | D Thời gian cắt (phút)
+export const BULLMER_DAY_TAB = 'bullmer-tinh';
+// tab bullmer-thang: tổng các tháng đã qua, mỗi máy mỗi tháng 1 dòng, chép từ bảng tổng tháng ở tab bullmer-tinh (đã lọc ca)
 // cột: A Máy (bullmer-1) | B Tháng (2026-11, định dạng văn bản thuần) | C Thời gian làm việc | D Thời gian cắt
 export const BULLMER_MONTH_TAB = 'bullmer-thang';
-// cột file máy: G Thời gian tải, I Thời gian làm việc, J Thời gian cắt (phút)
-const [LOAD, WORK, CUT] = [6, 8, 9];
 
 export type BullmerDay = { eff: number | null };
 export type BullmerMonth = { month: string; eff: number | null };
@@ -141,11 +143,11 @@ const num = (s = '') => Number(s.includes('.') ? s.replace(/,/g, '') : s.replace
  *  shortcut: "1.226" cũng hiểu là 1226, được vì tổng phút cả tháng luôn hàng nghìn và máy chỉ ghi 1 số lẻ */
 const vnNum = (s = '') => (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s.trim()) ? Number(s.trim().replace(/\./g, '').replace(',', '.')) : num(s.trim()));
 
-/** dòng file máy -> { day, work, cut }; dòng tiêu đề/Tổng/rác trả null */
-export function parseMachineRow(r: string[]) {
-    const day = /^(\d{4}-\d{2}-\d{2})/.exec(r[LOAD]?.trim() ?? '')?.[1];
-    const [work, cut] = [num(r[WORK]), num(r[CUT])];
-    return day && r[WORK] && r[CUT] && Number.isFinite(work) && Number.isFinite(cut) ? { day, work, cut } : null;
+/** dòng bullmer-tinh -> { day, work, cut }; dòng tiêu đề/trống/rác trả null */
+export function parseDayRow(r: string[]) {
+    const day = /^(\d{4}-\d{2}-\d{2})$/.exec(r[1]?.trim() ?? '')?.[1];
+    const [work, cut] = [vnNum(r[2]), vnNum(r[3])];
+    return day && r[2]?.trim() && r[3]?.trim() && Number.isFinite(work) && Number.isFinite(cut) ? { day, work, cut } : null;
 }
 
 /** tab theo tên qua gviz (khỏi cần gid). Tab chưa tạo thì gviz trả tab đầu -> không dòng nào hợp lệ -> rỗng */
@@ -156,8 +158,9 @@ async function readNamedTab(name: string) {
     return parseCsv(await res.text());
 }
 
+/** rows: các dòng bullmer-tinh của máy id */
 export function bullmerStat(id: string, rows: string[][], history: string[][]): Bullmer | null {
-    const files = rows.map(parseMachineRow).filter((r) => r !== null);
+    const files = rows.map(parseDayRow).filter((r) => r !== null);
     if (!files.length) return null;
     const days = new Map<string, { work: number; cut: number }>();
     for (const f of files) {
@@ -193,10 +196,12 @@ export function bullmerStat(id: string, rows: string[][], history: string[][]): 
 
 /** Lỗi đọc tab Bullmer không được làm sập bảng TV: App bắt lỗi và để null */
 export async function getBullmer(): Promise<Bullmer[]> {
-    const [history, ...tabs] = await Promise.all([
+    const [history, rows] = await Promise.all([
         // tab tháng cũ chỉ là phụ: đọc lỗi thì tháng trước hiện "–", không kéo sập số tháng này
         readNamedTab(BULLMER_MONTH_TAB).catch(() => []),
-        ...BULLMER_IDS.map(readNamedTab),
+        readNamedTab(BULLMER_DAY_TAB),
     ]);
-    return BULLMER_IDS.map((id, i) => bullmerStat(id, tabs[i], history)).filter((b) => b !== null);
+    return BULLMER_IDS.map((id) => bullmerStat(id, rows.filter((r) => r[0]?.trim() === id), history)).filter(
+        (b) => b !== null,
+    );
 }
