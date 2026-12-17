@@ -128,6 +128,8 @@ export const BULLMER_IDS = ['bullmer-1', 'bullmer-2'];
 // (phần file vắt ra ngoài ca bị trừ khỏi thời gian làm việc). App chỉ đọc kết quả:
 // cột: A Máy | B Ngày (2026-12-01, văn bản) | C Thời gian làm việc | D Thời gian cắt (phút)
 export const BULLMER_DAY_TAB = 'bullmer-tinh';
+// ô L2 của bullmer-tinh: gõ gì vào (vd x) = đang tính lại số, TV hiện "Đang cập nhật" thay vì số; xoá ô = hiện lại
+const UPDATING_COL = 11;
 // tab bullmer-thang: tổng các tháng đã qua, mỗi máy mỗi tháng 1 dòng, chép từ bảng tổng tháng ở tab bullmer-tinh (đã lọc ca)
 // cột: A Máy (bullmer-1) | B Tháng (2026-11, định dạng văn bản thuần) | C Thời gian làm việc | D Thời gian cắt
 export const BULLMER_MONTH_TAB = 'bullmer-thang';
@@ -195,12 +197,13 @@ export function bullmerStat(id: string, rows: string[][], history: string[][]): 
 }
 
 /** Lỗi đọc tab Bullmer không được làm sập bảng TV: App bắt lỗi và để null */
-export async function getBullmer(): Promise<Bullmer[]> {
+export async function getBullmer(): Promise<Bullmer[] | 'updating'> {
     const [history, rows] = await Promise.all([
         // tab tháng cũ chỉ là phụ: đọc lỗi thì tháng trước hiện "–", không kéo sập số tháng này
         readNamedTab(BULLMER_MONTH_TAB).catch(() => []),
         readNamedTab(BULLMER_DAY_TAB),
     ]);
+    if (rows[1]?.[UPDATING_COL]?.trim()) return 'updating';
     return BULLMER_IDS.map((id) => bullmerStat(id, rows.filter((r) => r[0]?.trim() === id), history)).filter(
         (b) => b !== null,
     );

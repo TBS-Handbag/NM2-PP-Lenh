@@ -78,15 +78,16 @@ function DayBar({ day, d }: { day: string; d?: BullmerDay }) {
 }
 
 /** Hiệu quả = cắt / làm việc như file máy */
-export function BullmerStats({ data, machines }: { data: Bullmer[] | null; machines: Machine[] }) {
-    if (!data?.length)
+export function BullmerStats({ data, machines }: { data: Bullmer[] | 'updating' | null; machines: Machine[] }) {
+    if (data !== 'updating' && !data?.length)
         return (
             <p className="bg-white/5 p-3 rounded-xl text-subText text-lg">
                 Chưa có số máy Bullmer. Dán file xuất từ máy vào tab bullmer-1 và bullmer-2 của Sheet.
             </p>
         );
     // 5 ngày gần nhất chung cho 2 máy, mới nhất đứng sát cột tổng tháng
-    const days = [...new Set(data.flatMap((b) => [...b.days.keys()]))].sort().slice(-5).reverse();
+    const list = data === 'updating' ? [] : data;
+    const days = [...new Set(list.flatMap((b) => [...b.days.keys()]))].sort().slice(-5).reverse();
     const name = (id: string) => machines.find((m) => m.id === id)?.name ?? id;
     return (
         // nền xanh cyan (màu Bullmer của dashboard) + viền để tách khỏi phần lệnh chạy, vì đây là số thống kê
@@ -100,13 +101,18 @@ export function BullmerStats({ data, machines }: { data: Bullmer[] | null; machi
             >
                 Hiệu suất hoạt động máy Bullmer
             </h3>
-            {data.map((b) => (
+            {data === 'updating' && (
+                <p className="flex flex-1 justify-center items-center bg-white/5 rounded-xl font-bold text-labelText text-4xl">
+                    Đang cập nhật số liệu…
+                </p>
+            )}
+            {list.map((b) => (
                 <div key={b.id} className="flex flex-1 gap-3 bg-white/5 p-2 rounded-xl min-w-0 min-h-0">
                     <div className="flex flex-col justify-between gap-1 w-64 shrink-0">
                         <h4 className="bg-run-band px-2 py-0.5 rounded-md font-extrabold text-run-fg text-xl">
                             {name(b.id)}
                         </h4>
-                        {/* tháng này tô màu, tháng trước xám, chênh lệch to ở giữa vì đó là số sếp cần đọc */}
+                        {/* tháng này to bên trái, tháng trước nhỏ bên phải, chênh lệch ở giữa vì đó là số sếp cần đọc */}
                         <div className="flex justify-between items-end gap-2">
                             <MonthTotal m={b.months[0]} size="text-5xl" until={[...b.days.keys()].pop()} />
                             <Delta cur={b.months[0]} prev={b.months[1]} />

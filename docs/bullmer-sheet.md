@@ -22,6 +22,11 @@ trừ khỏi thời gian làm việc, phút cắt giữ nguyên. File chạy tr�
 
 `bullmer-tinh` tự tính lại, TV tự cập nhật. Không chèn/xoá **cột** trong tab máy: công thức đọc cố định cột G:J.
 
+## Tạm ẩn số trên TV
+
+Đang sửa hoặc tính lại data: tab `bullmer-tinh`, ô **L2** gõ `x` → TV hiện "Đang cập nhật số liệu…" thay vì số.
+Xoá `x` → TV hiện lại số ở lần tải kế tiếp.
+
 ## Đầu tháng: trước khi dán file tháng mới
 
 1. Tab `bullmer-tinh`, bảng G:J: copy các dòng của tháng vừa xong (cả 2 máy).

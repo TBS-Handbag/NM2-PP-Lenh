@@ -26,7 +26,7 @@ async function reloadIfNewBuild() {
 export function App() {
     const [machines, setMachines] = useState<Machine[] | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [bullmer, setBullmer] = useState<Bullmer[] | null>(null);
+    const [bullmer, setBullmer] = useState<Bullmer[] | 'updating' | null>(null);
 
     useEffect(() => {
         let alive = true;
@@ -89,7 +89,7 @@ export function App() {
     return <TvBoard machines={machines} bullmer={bullmer} error={error} />;
 }
 
-function TvBoard({ machines, bullmer, error }: { machines: Machine[]; bullmer: Bullmer[] | null; error: string | null }) {
+function TvBoard({ machines, bullmer, error }: { machines: Machine[]; bullmer: Bullmer[] | 'updating' | null; error: string | null }) {
     const total = stat(machines);
     const cut = machinesByArea(machines, 'cut');
     const press = machinesByArea(machines, 'press');
