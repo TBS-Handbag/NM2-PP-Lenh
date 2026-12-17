@@ -7,10 +7,28 @@ App chỉ đọc 2 tab: `bullmer-tinh` (số theo ngày, đã lọc ca) và `bul
 | `bullmer-1`, `bullmer-2` | Dán đè hằng ngày | File máy xuất từ ngày 1 tới nay, dán vào ô A1 |
 | `bullmer-ca` | Sửa khi đổi giờ ca | Các ca máy chạy |
 | `bullmer-tinh` | Không sửa, toàn công thức | Số theo ngày + bảng tổng tháng |
-| `bullmer-thang` | Cuối tháng chép 1 lần | Tổng tháng cũ |
+| `bullmer-thang` | Đầu tháng chép 1 lần | Tổng tháng cũ |
 
 Cách tính: file nào vắt ra ngoài ca (nghỉ trưa, nghỉ chiều, sau 21:00) thì phần ngoài ca bị coi là máy dừng,
 trừ khỏi thời gian làm việc, phút cắt giữ nguyên. File chạy trọn ngoài ca bị bỏ.
+
+## Hằng ngày: dán file máy
+
+1. Mở file máy xuất (từ ngày 1 tới hôm nay), `Ctrl+A` → `Ctrl+C`.
+2. Vào tab `bullmer-1`, `Ctrl+A` → `Delete` để xoá sạch dữ liệu cũ
+   (đầu tháng file mới ngắn hơn file cũ, không xoá thì dòng tháng trước còn sót bên dưới).
+3. Bấm ô **A1** → `Ctrl+V`.
+4. Làm y vậy với file máy 2 vào tab `bullmer-2`.
+
+`bullmer-tinh` tự tính lại, TV tự cập nhật. Không chèn/xoá **cột** trong tab máy: công thức đọc cố định cột G:J.
+
+## Đầu tháng: trước khi dán file tháng mới
+
+1. Tab `bullmer-tinh`, bảng G:J: copy các dòng của tháng vừa xong (cả 2 máy).
+2. Tab `bullmer-thang`, dán xuống dưới cùng bằng **chuột phải → Dán đặc biệt → Chỉ giá trị**.
+3. Rồi mới làm các bước hằng ngày ở trên.
+
+Quên bước này thì dán đè xong là mất số tháng cũ, TV hiện "–" cho tháng trước.
 
 ## Tab `bullmer-ca`
 
@@ -67,6 +85,4 @@ dòng của máy đó ghi `LỖI` ở cột Ngày và máy đó biến khỏi TV
 
 Cột: A Máy | B Tháng (`'2026-11`, văn bản) | C Làm việc | D Cắt. Mỗi máy mỗi tháng 1 dòng.
 
-Cuối tháng, **trước khi** dán file tháng mới vào `bullmer-1`/`bullmer-2`: copy các dòng tháng đó ở bảng G:J
-của `bullmer-tinh`, sang `bullmer-thang` dán bằng *Dán đặc biệt → Chỉ giá trị*. Nhập lại 1 tháng thì thêm
-dòng mới ở dưới, app lấy dòng dưới cùng.
+Cách chép: xem mục "Đầu tháng" ở trên. Nhập lại 1 tháng thì thêm dòng mới ở dưới, app lấy dòng dưới cùng.
