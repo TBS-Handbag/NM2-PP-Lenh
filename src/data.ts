@@ -122,15 +122,15 @@ export async function getMachines(): Promise<Machine[]> {
         });
 }
 
-// ---- Bullmer: file máy dán vào tab trùng id máy (bullmer-1, bullmer-2); app không đọc tab đó mà đọc bullmer-tinh ----
+// ---- Bullmer: file máy dán vào tab trùng id máy (bullmer-1, bullmer-2); app không đọc tab đó mà đọc TINH TOAN ----
 export const BULLMER_IDS = ['bullmer-1', 'bullmer-2'];
-// tab bullmer-tinh: công thức trên sheet cộng file máy theo ngày, đã lọc theo ca ở tab bullmer-ca
-// (phần file vắt ra ngoài ca bị trừ khỏi thời gian làm việc). App chỉ đọc kết quả:
-// cột: A Máy | B Ngày (2026-12-01, văn bản) | C Thời gian làm việc | D Thời gian cắt (phút)
-export const BULLMER_DAY_TAB = 'bullmer-tinh';
-// ô L2 của bullmer-tinh: gõ gì vào (vd x) = đang tính lại số, TV hiện "Đang cập nhật" thay vì số; xoá ô = hiện lại
+// tab TINH TOAN: 2 khối cạnh nhau, khối trái = BULLMER_IDS[0], khối phải = BULLMER_IDS[1]
+// mỗi khối: Ngày (01/12/2026) | Làm việc (phút) | Cắt (phút) | % ; dòng 1 là tổng, bỏ qua (không có ngày)
+export const BULLMER_DAY_TAB = 'TINH TOAN';
+const DAY_BLOCKS = [1, 6]; // cột ngày của từng khối (B, G); làm việc/cắt nằm ngay sau
+// ô L2 của TINH TOAN: gõ gì vào (vd x) = đang tính lại số, TV hiện "Đang cập nhật" thay vì số; xoá ô = hiện lại
 const UPDATING_COL = 11;
-// tab bullmer-thang: tổng các tháng đã qua, mỗi máy mỗi tháng 1 dòng, chép từ bảng tổng tháng ở tab bullmer-tinh (đã lọc ca)
+// tab bullmer-thang: tổng các tháng đã qua, mỗi máy mỗi tháng 1 dòng, chép từ tổng tháng ở tab TINH TOAN
 // cột: A Máy (bullmer-1) | B Tháng (2026-11, định dạng văn bản thuần) | C Thời gian làm việc | D Thời gian cắt
 export const BULLMER_MONTH_TAB = 'bullmer-thang';
 
@@ -145,7 +145,7 @@ const num = (s = '') => Number(s.includes('.') ? s.replace(/,/g, '') : s.replace
  *  shortcut: "1.226" cũng hiểu là 1226, được vì tổng phút cả tháng luôn hàng nghìn và máy chỉ ghi 1 số lẻ */
 const vnNum = (s = '') => (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s.trim()) ? Number(s.trim().replace(/\./g, '').replace(',', '.')) : num(s.trim()));
 
-/** dòng bullmer-tinh -> { day, work, cut }; dòng tiêu đề/trống/rác trả null */
+/** dòng đã chuẩn hoá từ TINH TOAN -> { day, work, cut }; dòng tiêu đề/trống/rác trả null */
 export function parseDayRow(r: string[]) {
     const day = /^(\d{4}-\d{2}-\d{2})$/.exec(r[1]?.trim() ?? '')?.[1];
     const [work, cut] = [vnNum(r[2]), vnNum(r[3])];
@@ -160,7 +160,7 @@ async function readNamedTab(name: string) {
     return parseCsv(await res.text());
 }
 
-/** rows: các dòng bullmer-tinh của máy id */
+/** rows: [id, ngày yyyy-mm-dd, làm việc, cắt] của máy id */
 export function bullmerStat(id: string, rows: string[][], history: string[][]): Bullmer | null {
     const files = rows.map(parseDayRow).filter((r) => r !== null);
     if (!files.length) return null;
@@ -204,7 +204,14 @@ export async function getBullmer(): Promise<Bullmer[] | 'updating'> {
         readNamedTab(BULLMER_DAY_TAB),
     ]);
     if (rows[1]?.[UPDATING_COL]?.trim()) return 'updating';
-    return BULLMER_IDS.map((id) => bullmerStat(id, rows.filter((r) => r[0]?.trim() === id), history)).filter(
+    return BULLMER_IDS.map((id, i) => {
+        const c = DAY_BLOCKS[i];
+        const mine = rows.map((r) => {
+            const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(r[c]?.trim() ?? '');
+            return [id, d ? `${d[3]}-${d[2]}-${d[1]}` : '', r[c + 1] ?? '', r[c + 2] ?? ''];
+        });
+        return bullmerStat(id, mine, history);
+    }).filter(
         (b) => b !== null,
     );
 }

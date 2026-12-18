@@ -1,6 +1,10 @@
 # Bullmer trên Google Sheet
 
-App chỉ đọc 2 tab: `bullmer-tinh` (số theo ngày, đã lọc ca) và `bullmer-thang` (tổng các tháng cũ).
+App chỉ đọc 2 tab: `TINH TOAN` (số theo ngày) và `bullmer-thang` (tổng các tháng cũ).
+
+`TINH TOAN`: 2 khối cạnh nhau, trái = bullmer-1 (cột B:E), phải = bullmer-2 (cột G:J). Mỗi khối: Ngày `dd/mm/yyyy` |
+Làm việc (phút) | Cắt (phút) | %. Dòng 1 là tổng, app bỏ qua. Đổi vị trí cột thì sửa `DAY_BLOCKS` trong `src/data.ts`.
+Các mục dưới đây về `bullmer-ca` / `bullmer-tinh` là cách tính cũ, có thể không còn khớp với `TINH TOAN`.
 
 | Tab | Ai sửa | Nội dung |
 |---|---|---|
@@ -24,7 +28,7 @@ trừ khỏi thời gian làm việc, phút cắt giữ nguyên. File chạy tr�
 
 ## Tạm ẩn số trên TV
 
-Đang sửa hoặc tính lại data: tab `bullmer-tinh`, ô **L2** gõ `x` → TV hiện "Đang cập nhật số liệu…" thay vì số.
+Đang sửa hoặc tính lại data: tab `TINH TOAN`, ô **L2** gõ `x` → TV hiện "Đang cập nhật số liệu…" thay vì số.
 Xoá `x` → TV hiện lại số ở lần tải kế tiếp.
 
 ## Đầu tháng: trước khi dán file tháng mới

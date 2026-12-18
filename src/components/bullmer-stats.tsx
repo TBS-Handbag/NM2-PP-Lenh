@@ -82,7 +82,7 @@ export function BullmerStats({ data, machines }: { data: Bullmer[] | 'updating' 
     if (data !== 'updating' && !data?.length)
         return (
             <p className="bg-white/5 p-3 rounded-xl text-subText text-lg">
-                Chưa có số máy Bullmer. Dán file xuất từ máy vào tab bullmer-1 và bullmer-2 của Sheet.
+                Chưa có số máy Bullmer. Kiểm tra tab TINH TOAN của Sheet (tên tab, cột ngày dd/mm/yyyy, quyền share).
             </p>
         );
     // 5 ngày gần nhất chung cho 2 máy, mới nhất đứng sát cột tổng tháng
