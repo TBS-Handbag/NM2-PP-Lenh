@@ -3,7 +3,8 @@
 App chỉ đọc 2 tab: `TINH TOAN` (số theo ngày) và `bullmer-thang` (tổng các tháng cũ).
 
 `TINH TOAN`: 2 khối cạnh nhau, trái = bullmer-1 (cột B:E), phải = bullmer-2 (cột G:J). Mỗi khối: Ngày `dd/mm/yyyy` |
-Làm việc (phút) | Cắt (phút) | %. Dòng 1 là tổng, app bỏ qua. Đổi vị trí cột thì sửa `DAY_BLOCKS` trong `src/data.ts`.
+Làm việc (phút) | Cắt (phút) | % hiệu suất. App **chỉ đọc số %** sheet đã tính, không tự chia.
+% ngày ở cột E (máy 1) và J (máy 2). % cả tháng ở dòng 1, ô D1 (máy 1) và I1 (máy 2). Đổi vị trí cột thì sửa `DAY_BLOCKS` trong `src/data.ts`.
 Các mục dưới đây về `bullmer-ca` / `bullmer-tinh` là cách tính cũ, có thể không còn khớp với `TINH TOAN`.
 
 | Tab | Ai sửa | Nội dung |
@@ -99,6 +100,6 @@ trong `src/data.ts` rồi deploy.
 
 ## Tab `bullmer-thang`
 
-Cột: A Máy | B Tháng (`'2026-11`, văn bản) | C Làm việc | D Cắt. Mỗi máy mỗi tháng 1 dòng.
+Cột: A Máy (`bullmer-1`) | B Tháng (`2026-11`, văn bản thuần) | C Hiệu suất (%, vd `74,0`). Mỗi máy mỗi tháng 1 dòng.
 
 Cách chép: xem mục "Đầu tháng" ở trên. Nhập lại 1 tháng thì thêm dòng mới ở dưới, app lấy dòng dưới cùng.

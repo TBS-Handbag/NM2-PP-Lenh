@@ -125,13 +125,14 @@ export async function getMachines(): Promise<Machine[]> {
 // ---- Bullmer: file máy dán vào tab trùng id máy (bullmer-1, bullmer-2); app không đọc tab đó mà đọc TINH TOAN ----
 export const BULLMER_IDS = ['bullmer-1', 'bullmer-2'];
 // tab TINH TOAN: 2 khối cạnh nhau, khối trái = BULLMER_IDS[0], khối phải = BULLMER_IDS[1]
-// mỗi khối: Ngày (01/12/2026) | Làm việc (phút) | Cắt (phút) | % ; dòng 1 là tổng, bỏ qua (không có ngày)
+// mỗi khối: Ngày (01/12/2026) | Làm việc | Cắt | % hiệu suất; dòng 1: ô % tháng này nằm ở cột Cắt của khối (D1, I1)
+// app chỉ đọc số % sheet đã tính, không tự chia
 export const BULLMER_DAY_TAB = 'TINH TOAN';
-const DAY_BLOCKS = [1, 6]; // cột ngày của từng khối (B, G); làm việc/cắt nằm ngay sau
+const DAY_BLOCKS = [1, 6]; // cột ngày của từng khối (B, G); % ngày ở c+3, % tháng ở dòng 1 c+2
 // ô L2 của TINH TOAN: gõ gì vào (vd x) = đang tính lại số, TV hiện "Đang cập nhật" thay vì số; xoá ô = hiện lại
 const UPDATING_COL = 11;
 // tab bullmer-thang: tổng các tháng đã qua, mỗi máy mỗi tháng 1 dòng, chép từ tổng tháng ở tab TINH TOAN
-// cột: A Máy (bullmer-1) | B Tháng (2026-11, định dạng văn bản thuần) | C Thời gian làm việc | D Thời gian cắt
+// cột: A Máy (bullmer-1) | B Tháng (2026-11, định dạng văn bản thuần) | C Hiệu suất (%, vd 74,0)
 export const BULLMER_MONTH_TAB = 'bullmer-thang';
 
 export type BullmerDay = { eff: number | null };
@@ -145,14 +146,14 @@ const num = (s = '') => Number(s.includes('.') ? s.replace(/,/g, '') : s.replace
  *  shortcut: "1.226" cũng hiểu là 1226, được vì tổng phút cả tháng luôn hàng nghìn và máy chỉ ghi 1 số lẻ */
 const vnNum = (s = '') => (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s.trim()) ? Number(s.trim().replace(/\./g, '').replace(',', '.')) : num(s.trim()));
 
-/** dòng đã chuẩn hoá từ TINH TOAN -> { day, work, cut }; dòng tiêu đề/trống/rác trả null */
-export function parseDayRow(r: string[]) {
-    const day = /^(\d{4}-\d{2}-\d{2})$/.exec(r[1]?.trim() ?? '')?.[1];
-    const [work, cut] = [vnNum(r[2]), vnNum(r[3])];
-    return day && r[2]?.trim() && r[3]?.trim() && Number.isFinite(work) && Number.isFinite(cut) ? { day, work, cut } : null;
-}
+/** ô % của sheet ("76,65") -> 0.7665; ô trống/rác -> null. App không tự tính, chỉ đọc số sheet đã tính */
+const pct = (s = '') => {
+    s = s.replace('%', ''); // ô format Phần trăm hiện "76,65%"
+    const v = vnNum(s);
+    return s.trim() && Number.isFinite(v) ? v / 100 : null;
+};
 
-/** tab theo tên qua gviz (khỏi cần gid). Tab chưa tạo thì gviz trả tab đầu -> không dòng nào hợp lệ -> rỗng */
+/** tab theo tên qua gviz (khỏi cần gid). Tab chưa tạo hoặc còn trống thì gviz trả tab đầu -> không dòng nào hợp lệ -> rỗng */
 async function readNamedTab(name: string) {
     const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(name)}`;
     const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30_000) });
@@ -160,39 +161,23 @@ async function readNamedTab(name: string) {
     return parseCsv(await res.text());
 }
 
-/** rows: [id, ngày yyyy-mm-dd, làm việc, cắt] của máy id */
-export function bullmerStat(id: string, rows: string[][], history: string[][]): Bullmer | null {
-    const files = rows.map(parseDayRow).filter((r) => r !== null);
-    if (!files.length) return null;
-    const days = new Map<string, { work: number; cut: number }>();
-    for (const f of files) {
-        const d = days.get(f.day) ?? { work: 0, cut: 0 };
-        days.set(f.day, { work: d.work + f.work, cut: d.cut + f.cut });
-    }
-    const keys = [...days.keys()].sort();
-    const eff = (cut: number, work: number) => (work > 0 && cut >= 0 ? cut / work : null);
-    // tháng này: file máy xuất từ ngày 1 tới nay, lọc theo tháng của ngày mới nhất cho chắc
-    const [y, m] = keys[keys.length - 1].split('-').map(Number);
+/** days: [ngày yyyy-mm-dd, %] của máy id; monthPct: % tháng này (dòng 1 của sheet) */
+export function bullmerStat(id: string, days: [string, number][], monthPct: number | null, history: string[][]): Bullmer | null {
+    if (!days.length) return null;
+    const sorted = [...days].sort((a, b) => a[0].localeCompare(b[0]));
+    const [y, m] = sorted[sorted.length - 1][0].split('-').map(Number);
     const cur = `${y}-${String(m).padStart(2, '0')}`;
-    const fs = files.filter((f) => f.day.startsWith(cur));
-    const sum = (k: 'work' | 'cut') => fs.reduce((n, f) => n + f[k], 0);
     // tháng trước: dòng bullmer-thang, trùng tháng thì lấy dòng dưới cùng (nhập lại = thêm dòng mới);
-    // chưa nhập, thiếu ô làm việc/cắt hoặc gõ sai định dạng tháng thì eff null -> hiện "–"
+    // chưa nhập hoặc ô % trống thì eff null -> hiện "–"
     const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
-    const h = [...history].reverse().find((r) => r[0]?.trim() === id && r[1]?.trim() === prev && r[2]?.trim() && r[3]?.trim());
-    const months = [
-        { month: cur, eff: eff(sum('cut'), sum('work')) },
-        { month: prev, eff: h ? eff(vnNum(h[3]), vnNum(h[2])) : null },
-    ];
+    const h = [...history].reverse().find((r) => r[0]?.trim() === id && r[1]?.trim() === prev && r[2]?.trim());
     return {
         id,
-        months,
-        days: new Map(
-            keys.map((k) => {
-                const d = days.get(k)!;
-                return [k, { eff: eff(d.cut, d.work) }];
-            }),
-        ),
+        months: [
+            { month: cur, eff: monthPct },
+            { month: prev, eff: h ? pct(h[2]) : null },
+        ],
+        days: new Map(sorted.map(([d, eff]) => [d, { eff }])),
     };
 }
 
@@ -206,12 +191,11 @@ export async function getBullmer(): Promise<Bullmer[] | 'updating'> {
     if (rows[1]?.[UPDATING_COL]?.trim()) return 'updating';
     return BULLMER_IDS.map((id, i) => {
         const c = DAY_BLOCKS[i];
-        const mine = rows.map((r) => {
+        const days = rows.flatMap((r): [string, number][] => {
             const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(r[c]?.trim() ?? '');
-            return [id, d ? `${d[3]}-${d[2]}-${d[1]}` : '', r[c + 1] ?? '', r[c + 2] ?? ''];
+            const e = pct(r[c + 3]);
+            return d && e !== null ? [[`${d[3]}-${d[2]}-${d[1]}`, e]] : [];
         });
-        return bullmerStat(id, mine, history);
-    }).filter(
-        (b) => b !== null,
-    );
+        return bullmerStat(id, days, pct(rows[0]?.[c + 2]), history);
+    }).filter((b) => b !== null);
 }
