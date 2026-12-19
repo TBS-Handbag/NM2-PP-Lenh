@@ -7,7 +7,7 @@
         /* Brand palette (hex), dùng qua class Tailwind: bg-main, text-subText, ... */
         --main: #00402a;
         --main-soft: #14563e; /* nền phụ trên header xanh */
-        --main-tint: color-mix(in srgb, var(--main) 10%, white); /* ô icon, badge nhạt */
+        --main-tint: #e6ecea; /* = color-mix(main 10%, white), viết sẵn hex vì Chrome < 111 không hiểu color-mix */ /* ô icon, badge nhạt */
         --main-muted: #3d6b58; /* eyebrow */
         --on-main-sub: #bfd8cc; /* chữ phụ trên nền main */
         --surface: #f5f5f5; /* nền app: xám trung tính nhẹ */
@@ -21,7 +21,7 @@
         --line-strong: #cbd8d2;
         --run: var(--main);
         --run-bg: #dcfce7; /* xanh lá nhạt cùng độ sáng idle-bg/stop-bg; main-tint ngả xám, không đọc ra "đang Hoạt động" */
-        --run-fg: color-mix(in srgb, var(--main) 55%, black); /* main tối lại cho chữ đủ tương phản */
+        --run-fg: #002317; /* = color-mix(main 55%, black) */ /* main tối lại cho chữ đủ tương phản */
         --run-light: #4ade80; /* chấm sáng trên nền main */
         --run-cell: #ffffff;
         --run-line: #d8e4de;
@@ -180,7 +180,7 @@ html:has(.tv-screen) {
     --sub-text: #b2bac4;
     --icon-muted: #929aa4;
     --run: var(--main); /* viền header */
-    --run-bg: color-mix(in srgb, var(--main) 55%, black); /* dải tên máy Hoạt động, chữ trắng */
+    --run-bg: #002317; /* = color-mix(main 55%, black) */ /* dải tên máy Hoạt động, chữ trắng */
     --run-fg: #ffffff;
     --run-cell: #22262b; /* thân ô sáng hơn panel */
     --run-line: var(--main);

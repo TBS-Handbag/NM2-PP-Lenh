@@ -2,7 +2,14 @@ import type { Config } from 'tailwindcss';
 import animate from 'tailwindcss-animate';
 
 // token là hex nên pha alpha bằng color-mix để class kiểu bg-main/10 vẫn Hoạt động
-const c = (v: string) => `color-mix(in srgb, var(${v}) calc(<alpha-value> * 100%), transparent)`;
+// class không có /alpha (opacityValue là var(--tw-*) hoặc rỗng) ra thẳng var(): Chrome < 111 (Win7) không hiểu color-mix, mất hết màu
+// shortcut: class có /alpha (bg-zone/5...) vẫn dùng color-mix nên trên Chrome cũ thành trong suốt; đổi token sang kênh rgb nếu cần
+// Tailwind nhận function màu nhưng type Config không khai, nên ép kiểu
+const c = (v: string) =>
+    (({ opacityValue }: { opacityValue?: string }) =>
+        opacityValue === undefined || opacityValue.startsWith('var(')
+            ? `var(${v})`
+            : `color-mix(in srgb, var(${v}) calc(${opacityValue} * 100%), transparent)`) as unknown as string;
 
 export default {
     darkMode: ['class'],
